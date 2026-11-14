@@ -6,6 +6,7 @@ const cors = require("cors");
 const path = require("path");
 
 const app = express();
+const port = process.env.PORT || 3000;
 
 const uri =
     process.env.MONGODB_PREFIX +
@@ -231,8 +232,8 @@ async function startServer() {
 
         console.log("Successfully connected to MongoDB!");
 
-        app.listen(3000, function () {
-            console.log("ClassHub server running on port 3000");
+        app.listen(port, function () {
+            console.log("ClassHub server running on port " + port);
         });
 
     } catch (error) {
