@@ -68,6 +68,26 @@ app.get("/lessons", async function (request, response) {
     }
 });
 
+// GET - Retrieve lessons with at least 1 space available
+app.get("/altlessons", async function (request, response) {
+    try {
+        const collection = db.collection("lessons");
+
+        const results = await collection.find({
+            availability: { $gte: 1 }
+        }).toArray();
+
+        response.json(results);
+
+    } catch (error) {
+        console.error("Error retrieving available lessons:", error);
+
+        response.status(500).json({
+            error: "Failed to retrieve available lessons"
+        });
+    }
+});
+
 // GET - Search lessons in MongoDB
 app.get("/search", async function (request, response) {
     try {
@@ -140,6 +160,55 @@ app.post("/orders", async function(request, response) {
 
     } catch (error) {
         console.error("Error saving order:", error);
+
+        response.status(500).json({
+            error: "Failed to save order"
+        });
+    }
+});
+
+// POST - Save an order only if telephone number does not already exist
+app.post("/altorders", async function (request, response) {
+
+    const order = request.body;
+
+    if (
+        !order ||
+        typeof order.name !== "string" ||
+        typeof order.telephone !== "string" ||
+        !Array.isArray(order.cart)
+    ) {
+        return response.status(400).json({
+            error: "Invalid order data"
+        });
+    }
+
+    try {
+        const collection = db.collection("orders");
+
+        // Check whether telephone number already exists
+        const existingOrder = await collection.findOne({
+            telephone: order.telephone
+        });
+
+        if (existingOrder) {
+            return response.status(409).json({
+                error: "An order with this telephone number already exists"
+            });
+        }
+
+        // Insert the order if telephone number is not found
+        const result = await collection.insertOne(order);
+
+        console.log("Alternate order saved:", result.insertedId);
+
+        response.status(201).json({
+            message: "Order saved successfully",
+            orderId: result.insertedId
+        });
+
+    } catch (error) {
+        console.error("Error saving alternate order:", error);
 
         response.status(500).json({
             error: "Failed to save order"
