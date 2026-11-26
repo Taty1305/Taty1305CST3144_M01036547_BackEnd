@@ -101,23 +101,14 @@ app.get("/search", async function (request, response) {
             return response.json(results);
         }
 
-        const numericSearch = Number(searchTerm);
-
-        const searchConditions = [
-            { subject: { $regex: searchTerm, $options: "i" } },
-            { location: { $regex: searchTerm, $options: "i" } }
-        ];
-
-        // Search numeric fields when the search term is a number
-        if (!Number.isNaN(numericSearch)) {
-            searchConditions.push(
-                { price: numericSearch },
-                { availability: numericSearch }
-            );
-        }
-
+        const escaped = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const results = await collection.find({
-            $or: searchConditions
+            $or: [
+                { subject: { $regex: escaped, $options: "i" } },
+                { location: { $regex: escaped, $options: "i" } },
+                { $expr: { $regexMatch: { input: { $toString: "$price" }, regex: escaped } } },
+                { $expr: { $regexMatch: { input: { $toString: "$availability" }, regex: escaped } } }
+            ]
         }).toArray();
 
         response.json(results);
